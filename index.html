@@ -123,8 +123,6 @@
     </div>
     
     <div class="habits" id="habitList"></div>
-    
-    <p class="footer">Built by JARVIS</p>
 
     <script>
         let habits = JSON.parse(localStorage.getItem('streaks') || '[]');
@@ -210,5 +208,14 @@
         
         render();
     </script>
+
+    <div style="
+        text-align: center;
+        margin-top: 32px;
+        padding: 12px;
+        font-size: 13px;
+        color: red;
+        letter-spacing: 1px;
+    ">Built by JARVIS</div>
 </body>
 </html>
