@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Streak Keeper</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: #0a0a0f;
+            color: #fff;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+        }
+        h1 {
+            font-size: 28px;
+            margin: 20px 0 10px;
+            letter-spacing: -1px;
+        }
+        .subtitle {
+            color: #666;
+            font-size: 14px;
+            margin-bottom: 30px;
+        }
+        .add-habit {
+            display: flex;
+            gap: 10px;
+            width: 100%;
+            max-width: 400px;
+            margin-bottom: 30px;
+        }
+        .add-habit input {
+            flex: 1;
+            padding: 14px 16px;
+            border: 1px solid #333;
+            border-radius: 12px;
+            background: #1a1a24;
+            color: #fff;
+            font-size: 16px;
+            outline: none;
+        }
+        .add-habit input:focus { border-color: #4a9eff; }
+        .add-habit button {
+            padding: 14px 20px;
+            border: none;
+            border-radius: 12px;
+            background: #4a9eff;
+            color: #fff;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .habits {
+            width: 100%;
+            max-width: 400px;
+        }
+        .habit {
+            background: #1a1a24;
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .habit-info h3 {
+            font-size: 18px;
+            margin-bottom: 4px;
+        }
+        .streak {
+            font-size: 14px;
+            color: #4a9eff;
+        }
+        .streak.broken { color: #ff4a4a; }
+        .check-btn {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            border: 2px solid #333;
+            background: transparent;
+            color: #333;
+            font-size: 24px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .check-btn.done {
+            background: #4a9eff;
+            border-color: #4a9eff;
+            color: #fff;
+        }
+        .delete-btn {
+            background: none;
+            border: none;
+            color: #666;
+            font-size: 20px;
+            cursor: pointer;
+            margin-left: 10px;
+        }
+        .empty {
+            text-align: center;
+            color: #666;
+            padding: 40px;
+        }
+        .footer {
+            margin-top: auto;
+            padding: 20px;
+            color: #444;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+    <h1>🔥 Streak Keeper</h1>
+    <p class="subtitle">Did you do it today? Yes or no.</p>
+    
+    <div class="add-habit">
+        <input type="text" id="habitInput" placeholder="What's your habit?" />
+        <button onclick="addHabit()">Add</button>
+    </div>
+    
+    <div class="habits" id="habitList"></div>
+    
+    <p class="footer">Built by JARVIS</p>
+
+    <script>
+        let habits = JSON.parse(localStorage.getItem('streaks') || '[]');
+        
+        function save() {
+            localStorage.setItem('streaks', JSON.stringify(habits));
+        }
+        
+        function addHabit() {
+            const input = document.getElementById('habitInput');
+            const name = input.value.trim();
+            if (!name) return;
+            
+            habits.push({
+                id: Date.now(),
+                name: name,
+                streak: 0,
+                lastDone: null,
+                doneToday: false
+            });
+            input.value = '';
+            save();
+            render();
+        }
+        
+        function checkHabit(id) {
+            const habit = habits.find(h => h.id === id);
+            const today = new Date().toDateString();
+            
+            if (habit.doneToday) {
+                habit.streak--;
+                habit.doneToday = false;
+            } else {
+                const yesterday = new Date(Date.now() - 86400000).toDateString();
+                if (habit.lastDone === yesterday || habit.streak === 0) {
+                    habit.streak++;
+                } else if (habit.lastDone !== today) {
+                    habit.streak = 1;
+                }
+                habit.doneToday = true;
+                habit.lastDone = today;
+            }
+            save();
+            render();
+        }
+        
+        function deleteHabit(id) {
+            habits = habits.filter(h => h.id !== id);
+            save();
+            render();
+        }
+        
+        function render() {
+            const list = document.getElementById('habitList');
+            const today = new Date().toDateString();
+            const yesterday = new Date(Date.now() - 86400000).toDateString();
+            
+            if (habits.length === 0) {
+                list.innerHTML = '<p class="empty">Add a habit to start your streak</p>';
+                return;
+            }
+            
+            list.innerHTML = habits.map(h => {
+                const broken = h.lastDone && h.lastDone !== today && h.lastDone !== yesterday;
+                return `
+                    <div class="habit">
+                        <div class="habit-info">
+                            <h3>${h.name}</h3>
+                            <span class="streak ${broken ? 'broken' : ''}">
+                                ${broken ? '❌ Broken' : '🔥 ' + h.streak + ' day' + (h.streak !== 1 ? 's' : '')}
+                            </span>
+                        </div>
+                        <button class="check-btn ${h.doneToday ? 'done' : ''}" onclick="checkHabit(${h.id})">✓</button>
+                        <button class="delete-btn" onclick="deleteHabit(${h.id})">×</button>
+                    </div>
+                `;
+            }).join('');
+        }
+        
+        document.getElementById('habitInput').addEventListener('keypress', e => {
+            if (e.key === 'Enter') addHabit();
+        });
+        
+        render();
+    </script>
+</body>
+</html>
