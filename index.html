@@ -117,20 +117,111 @@
     <h1>🔥 Streak Keeper</h1>
     <p class="subtitle">Did you do it today? Yes or no.</p>
     
+    <div class="add-habit">
+        <input type="text" id="habitInput" placeholder="What's your habit?" />
+        <button onclick="addHabit()">Add</button>
+    </div>
     
+    <div class="habits" id="habitList"></div>
+    
+    <p class="footer">Built by JARVIS</p>
 
-  <div style="
-    text-align: center;
-    margin-top: 24px;
-    padding: 10px 16px;
-    font-size: 12px;
-    color: #aaa;
-    background: rgba(255,255,255,0.04);
-    border-radius: 8px;
-    max-width: 420px;
-    margin-left: auto;
-    margin-right: auto;
-  ">
+    <script>
+        let habits = JSON.parse(localStorage.getItem('streaks') || '[]');
+        
+        function save() {
+            localStorage.setItem('streaks', JSON.stringify(habits));
+        }
+        
+        function addHabit() {
+            const input = document.getElementById('habitInput');
+            const name = input.value.trim();
+            if (!name) return;
+            
+            habits.push({
+                id: Date.now(),
+                name: name,
+                streak: 0,
+                lastDone: null,
+                doneToday: false
+            });
+            input.value = '';
+            save();
+            render();
+        }
+        
+        function checkHabit(id) {
+            const habit = habits.find(h => h.id === id);
+            const today = new Date().toDateString();
+            
+            if (habit.doneToday) {
+                habit.streak--;
+                habit.doneToday = false;
+            } else {
+                const yesterday = new Date(Date.now() - 86400000).toDateString();
+                if (habit.lastDone === yesterday || habit.streak === 0) {
+                    habit.streak++;
+                } else if (habit.lastDone !== today) {
+                    habit.streak = 1;
+                }
+                habit.doneToday = true;
+                habit.lastDone = today;
+            }
+            save();
+            render();
+        }
+        
+        function deleteHabit(id) {
+            habits = habits.filter(h => h.id !== id);
+            save();
+            render();
+        }
+        
+        function render() {
+            const list = document.getElementById('habitList');
+            const today = new Date().toDateString();
+            const yesterday = new Date(Date.now() - 86400000).toDateString();
+            
+            if (habits.length === 0) {
+                list.innerHTML = '<p class="empty">Add a habit to start your streak</p>';
+                return;
+            }
+            
+            list.innerHTML = habits.map(h => {
+                const broken = h.lastDone && h.lastDone !== today && h.lastDone !== yesterday;
+                return `
+                    <div class="habit">
+                        <div class="habit-info">
+                            <h3>${h.name}</h3>
+                            <span class="streak ${broken ? 'broken' : ''}">
+                                ${broken ? '❌ Broken' : '🔥 ' + h.streak + ' day' + (h.streak !== 1 ? 's' : '')}
+                            </span>
+                        </div>
+                        <button class="check-btn ${h.doneToday ? 'done' : ''}" onclick="checkHabit(${h.id})">✓</button>
+                        <button class="delete-btn" onclick="deleteHabit(${h.id})">×</button>
+                    </div>
+                `;
+            }).join('');
+        }
+        
+        document.getElementById('habitInput').addEventListener('keypress', e => {
+            if (e.key === 'Enter') addHabit();
+        });
+        
+        render();
+    </script>
+
+    <div style="
+        text-align: center;
+        margin-top: 32px;
+        padding: 12px;
+        font-size: 13px;
+        font-weight: bold;
+        color: red;
+        letter-spacing: 1px;
+    ">Built by JARVIS</div>
+</body>
+</html>
     ⚠️ Your habits are saved in your browser's local storage. If you clear your browser cache or site data, your habits will be permanently deleted.
   </div>
   <div style="
